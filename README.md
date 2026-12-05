@@ -154,6 +154,11 @@ pra conferir sem login; o login se testa com `npm run local` ou em produção.
    - `SEGREDO_SESSAO`: a chave do lacre, 32 bytes em base64url.
    - `DATABASE_URL`: a string do *transaction pooler* do Supabase (porta 6543).
      Sem ela, a função não sobe.
+   - `CRON_SECRET`: uma sequência aleatória de pelo menos 16 caracteres. A
+     Vercel a manda sozinha no ping diário do banco (`/saude/banco`, no
+     `crons` do `vercel.json`), que impede o Supabase gratuito de pausar o
+     projeto por falta de uso. Sem ela, o ping responde 401 e o projeto volta a
+     poder pausar.
 
    `BASE_URL` não se define na Vercel: o endereço é `notebook.mhdn.com.br` em
    produção (e o `VERCEL_BRANCH_URL` nos testes, que não têm login).
@@ -176,6 +181,7 @@ Backup: baixar cada caderno como .md, ou o backup diário do Supabase.
 | `DATABASE_URL` | nenhum | o Supabase; obrigatória na Vercel |
 | `BANCO` | `/dados/pglite` | pasta do PGlite, quando não há `DATABASE_URL` |
 | `SEGREDO_SESSAO` | sorteada na partida (fora da Vercel) | chave do lacre da sessão |
+| `CRON_SECRET` | nenhum | libera o `/saude/banco` pro ping diário; sem ela, 401 |
 | `AUTENTICACAO` | (vazio) | `local` desliga o login |
 | `PORTA_NOTEBOOK` | `9400` | porta no loopback do host, no Docker |
 

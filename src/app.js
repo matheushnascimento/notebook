@@ -19,7 +19,7 @@
 // no Postgres (src/banco.js).
 
 import { readFileSync } from "node:fs";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
 import * as banco from "./banco.js";
 import { ehEnderecoPostgres } from "./conexao.js";
@@ -534,6 +534,40 @@ function euDaBarra(req, res) {
   return json(res, 200, { nome: sessao.nome, sair: "/sair", metodo: "POST" });
 }
 
+// O ping diário do banco (#23). O Supabase gratuito pausa o projeto depois de
+// dias sem uso, e em 2026-12 o notebook ficou fora do ar por isso. O Cron Job
+// da Vercel (vercel.json) chama esta rota uma vez por dia, e ela faz uma
+// consulta de verdade no banco.
+//
+// Só atende quem manda o CRON_SECRET, que a Vercel põe sozinha no cabeçalho
+// Authorization do cron. Sem o segredo configurado, ninguém entra: a rota não
+// vira um jeito de alguém de fora fazer o app consultar o banco à vontade.
+const SEGREDO_CRON = process.env.CRON_SECRET ?? "";
+const bearerValido = (cabecalho) => {
+  if (SEGREDO_CRON.length < 16 || typeof cabecalho !== "string") return false;
+  const esperado = Buffer.from(`Bearer ${SEGREDO_CRON}`);
+  const recebido = Buffer.from(cabecalho);
+  return recebido.length === esperado.length && timingSafeEqual(recebido, esperado);
+};
+
+async function saudeBanco(req, res) {
+  const cabecalhos = { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" };
+  if (!bearerValido(req.headers.authorization)) {
+    res.writeHead(401, cabecalhos);
+    return res.end("não autorizado\n");
+  }
+  try {
+    await (await db()).consulta("SELECT 1");
+  } catch (erro) {
+    // Sem o endereço do banco no log: só o código e a mensagem.
+    console.error(`GET /saude/banco: ${erro.code ?? ""} ${erro.message}`);
+    res.writeHead(503, cabecalhos);
+    return res.end("banco fora do ar\n");
+  }
+  res.writeHead(200, cabecalhos);
+  res.end("ok\n");
+}
+
 async function atender(req, res) {
   const url = new URL(req.url, CONFIG.base);
   const caminho = url.pathname;
@@ -556,6 +590,7 @@ async function atender(req, res) {
     res.writeHead(200, { "Content-Type": "text/plain" });
     return res.end("ok");
   }
+  if (metodo === "GET" && caminho === "/saude/banco") return saudeBanco(req, res);
   const estatico = metodo === "GET" && ESTATICOS[caminho];
   if (estatico) {
     res.writeHead(200, {

@@ -10,6 +10,7 @@ const SEGREDO = randomBytes(32).toString("base64url");
 process.env.SEGREDO_SESSAO = SEGREDO;
 process.env.BASE_URL = "https://notebook.test";
 process.env.BANCO = ":memory:";
+process.env.CRON_SECRET = "segredo-do-cron-de-teste";
 delete process.env.AUTENTICACAO;
 delete process.env.DATABASE_URL;
 
@@ -174,4 +175,18 @@ test("callback sem o lacre do login recomeça o login", async () => {
   const r = await pedir("/callback?code=x&state=y");
   assert.equal(r.status, 303);
   assert.equal(r.headers.get("location"), "/entrar");
+});
+
+test("/saude/banco (#23): só com o CRON_SECRET, e aí consulta o banco", async () => {
+  const bater = (authorization) => fetch(endereco + "/saude/banco", { headers: authorization ? { authorization } : {} });
+  for (const errado of [null, "Bearer errado", "segredo-do-cron-de-teste", "Bearer segredo-do-cron-de-teste-e-mais", "Basic segredo-do-cron-de-teste"]) {
+    const r = await bater(errado);
+    assert.equal(r.status, 401, String(errado));
+    assert.equal(r.headers.get("cache-control"), "no-store");
+  }
+  const r = await bater("Bearer segredo-do-cron-de-teste");
+  assert.equal(r.status, 200);
+  assert.equal(await r.text(), "ok\n");
+  // Uma sessão de navegador não substitui o segredo.
+  assert.equal((await fetch(endereco + "/saude/banco", { headers: { cookie: sessao(valida("ana")) } })).status, 401);
 });
