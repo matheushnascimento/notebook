@@ -10,6 +10,7 @@ import { useCallback, useRef, useState } from "react";
 
 import { lerCaderno, operar } from "../comum/api.js";
 import { Barra, Conclusao, Contador } from "../comum/progresso.jsx";
+import { Recolhe, RecolherTudo } from "../comum/Recolhe.jsx";
 
 export function Caderno({ inicial, aviso }) {
   const [c, setCaderno] = useState(inicial);
@@ -83,6 +84,7 @@ export function Caderno({ inicial, aviso }) {
           </span>
         </a>
       ) : null}
+      {c.disciplinas.length > 1 ? <RecolherTudo prefixo="caderno:d-" /> : null}
       {c.disciplinas.length ? (
         c.disciplinas.map((d) => <Disciplina key={d.id} disciplina={d} enviar={enviar} />)
       ) : (
@@ -96,7 +98,7 @@ export function Caderno({ inicial, aviso }) {
         </section>
       )}
       <section className="acoes">
-        <h2>Caderno</h2>
+        <Recolhe chave="caderno:acoes" resumo={<h2>Caderno</h2>}>
         <p>
           <a className="botao" href="/importar">
             Acrescentar por .md
@@ -111,6 +113,7 @@ export function Caderno({ inicial, aviso }) {
             Excluir {c.nome}
           </button>
         </details>
+        </Recolhe>
       </section>
     </>
   );
@@ -119,11 +122,19 @@ export function Caderno({ inicial, aviso }) {
 function Disciplina({ disciplina: d, enviar }) {
   return (
     <section id={`d-${d.id}`}>
-      <div className="linha-titulo">
-        <h2>{d.nome}</h2>
-        <Contador no={d} tipo="d" />
-      </div>
-      <Barra no={d} rotulo={`Progresso de ${d.nome}`} />
+      <Recolhe
+        chave={`caderno:d-${d.id}`}
+        padrao={!d.concluido}
+        resumo={
+          <>
+            <span className="linha-titulo">
+              <h2>{d.nome}</h2>
+              <Contador no={d} tipo="d" />
+            </span>
+            <Barra no={d} rotulo={`Progresso de ${d.nome}`} />
+          </>
+        }
+      >
       <div className="linha-titulo">
         <span className="detalhe">
           {d.sessoesConcluidas} de {d.sessoes.length} sessões concluídas
@@ -146,6 +157,7 @@ function Disciplina({ disciplina: d, enviar }) {
           </li>
         ))}
       </ul>
+      </Recolhe>
     </section>
   );
 }

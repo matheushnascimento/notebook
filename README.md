@@ -40,6 +40,10 @@ O editor é em **React** e não recarrega a página:
   mostra quanto sai junto e pede confirmação na própria linha. O caderno sempre
   pede.
 - No topo, "Salvando…" ou "Tudo salvo" mostra o estado.
+- As sessões de cada disciplina e os materiais de cada sessão recolhem pela seta
+  ▸, e "Recolher tudo" e "Abrir tudo" fazem isso de uma vez. Na página do
+  caderno, cada disciplina recolhe também, e a concluída já chega recolhida. A
+  escolha fica lembrada no navegador.
 
 Sem JavaScript, ou se o script falhar, a mesma página continua funcionando como
 formulário, com setas no lugar de arrastar.

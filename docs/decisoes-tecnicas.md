@@ -115,3 +115,34 @@ acordado quando ninguém abria o notebook. O plano é continuar gratuito.
   logs da Vercel.
 - Se a consulta pelo pooler não contar como uso pro Supabase, o projeto pausa
   mesmo assim, e a próxima tentativa é chamar a API do Supabase em vez do banco.
+
+## ADR-006: seções e subseções recolhíveis
+
+**Status:** aceito em 2026-12-07. O Matheus pediu todas as seções e subseções
+recolhíveis, pra navegar melhor (issue #25). O ADR-005 fica com os modelos
+editáveis (#22), ainda em andamento.
+
+**Contexto.** Um caderno com muitas disciplinas vira uma página longa, e o
+editor, com todos os materiais de todas as sessões abertos, mais ainda.
+
+**Decisão.**
+- `<details class="recolhe">` com o título no `<summary>`, no HTML do servidor
+  e no React, com a mesma marcação. Funciona sem JavaScript e pelo teclado.
+- Onde: cada disciplina e a seção "Caderno" na página do caderno; as sessões de
+  cada disciplina e os materiais de cada sessão no editor; "O formato" no
+  importar. A página de modelos (#22) ganha o mesmo quando entrar.
+- Abre por padrão. Disciplina concluída chega recolhida, com título, contador e
+  barra à vista.
+- Com o React, a escolha de cada seção fica no `localStorage` do navegador
+  (`notebook:recolhe:<chave>`), e "Recolher tudo" e "Abrir tudo" aparecem no
+  caderno (com mais de uma disciplina) e no editor. Um link com #fragmento,
+  como "Editar esta sessão", abre as seções em volta do alvo.
+
+**Consequências.**
+- A escolha é do navegador, não da conta: noutro aparelho, vale o padrão. Pra
+  guardar por conta seria preciso uma tabela, e não compensa por enquanto.
+- Sem JavaScript, a escolha volta ao padrão a cada página.
+- Os botões de recolher tudo só existem no React: a página do caderno muda um
+  pouco quando o React assume, nessa linha.
+- Leitores de tela anunciam o `<summary>` como botão: o título da disciplina
+  continua lido, mas a navegação por cabeçalhos pode não achá-lo dentro dele.

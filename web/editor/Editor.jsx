@@ -18,6 +18,7 @@ import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, v
 import { CSS } from "@dnd-kit/utilities";
 
 import { lerCaderno, operar } from "../comum/api.js";
+import { Recolhe, RecolherTudo } from "../comum/Recolhe.jsx";
 
 const Contexto = createContext(null);
 
@@ -117,12 +118,16 @@ export function Editor({ inicial }) {
         </section>
 
         <section>
-          <h2>Disciplinas, sessões e materiais</h2>
+          <div className="linha-titulo">
+            <h2>Disciplinas, sessões e materiais</h2>
+            {caderno.disciplinas.length ? <RecolherTudo prefixo="editor:" /> : null}
+          </div>
           <p className="detalhe">Arraste pela alça ⠿ para mudar a ordem. Cada mudança é salva na hora.</p>
           <ol className="arvore">
             <Lista tipo="d" paiId={caderno.id} itens={caderno.disciplinas}>
               {(d) => (
                 <Item key={d.id} tipo="d" item={d} rotulo="Nome da disciplina" classe="nivel-d">
+                  <Recolhe chave={`editor:d-${d.id}`} sub resumo={plural(d.sessoes.length, "sessão", "sessões")}>
                   <ol className="filhos">
                     <Lista tipo="s" paiId={d.id} itens={d.sessoes}>
                       {(s) => (
@@ -134,6 +139,7 @@ export function Editor({ inicial }) {
                           classe="nivel-s"
                           depois={<span className="contador">{`${s.feitosReais}/${s.total}`}</span>}
                         >
+                          <Recolhe chave={`editor:s-${s.id}`} sub resumo={plural(s.materiais.length, "material", "materiais")}>
                           <ol className="filhos">
                             <Lista tipo="m" paiId={s.id} itens={s.materiais}>
                               {(m) => (
@@ -149,11 +155,13 @@ export function Editor({ inicial }) {
                             </Lista>
                             <Novo tipo="m" pai={s.id} texto="Novo material" rotulo={`Novo material em ${s.nome}`} />
                           </ol>
+                          </Recolhe>
                         </Item>
                       )}
                     </Lista>
                     <Novo tipo="s" pai={d.id} texto="Nova sessão" rotulo={`Nova sessão em ${d.nome}`} comModelo />
                   </ol>
+                  </Recolhe>
                 </Item>
               )}
             </Lista>

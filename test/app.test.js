@@ -190,3 +190,27 @@ test("/saude/banco (#23): só com o CRON_SECRET, e aí consulta o banco", async 
   // Uma sessão de navegador não substitui o segredo.
   assert.equal((await fetch(endereco + "/saude/banco", { headers: { cookie: sessao(valida("ana")) } })).status, 401);
 });
+
+test("seções recolhíveis (#25): caderno, edição e importar, sem JavaScript", async () => {
+  const origem = "https://notebook.test";
+  const gil = sessao(valida("gil-recolhe"));
+  const form = new FormData();
+  form.set("texto", "# Caderno R\n## Aberta\n### S1\n- [ ] a\n## Feita\n### S2\n- [x] b\n");
+  const envio = new Request("http://x/", { method: "POST", body: form });
+  const r = await pedir("/importar", { cookie: gil, metodo: "POST", corpo: Buffer.from(await envio.arrayBuffer()), origem, tipo: envio.headers.get("content-type") });
+  const [, id] = r.headers.get("location").match(/^\/caderno\/(\d+)/);
+
+  const caderno = await (await pedir(`/caderno/${id}`, { cookie: gil })).text();
+  const disciplinas = [...caderno.matchAll(/<details class="recolhe" data-recolhe="caderno:d-\d+"( open)?>\s*<summary><span class="linha-titulo"><h2>([^<]+)<\/h2>/g)];
+  assert.deepEqual(disciplinas.map((m) => [m[2], Boolean(m[1])]), [["Aberta", true], ["Feita", false]], "concluída chega recolhida");
+  assert.match(caderno, /<details class="recolhe" data-recolhe="caderno:acoes" open>\s*<summary><h2>Caderno<\/h2><\/summary>/);
+  // O "Excluir este caderno" continua dentro, no seu próprio <details>.
+  assert.match(caderno, /<summary>Excluir este caderno<\/summary>/);
+
+  const editar = await (await pedir(`/caderno/${id}/editar`, { cookie: gil })).text();
+  assert.equal((editar.match(/<details class="recolhe sub" data-recolhe="editor:d-\d+" open><summary>1 sessão<\/summary>/g) ?? []).length, 2);
+  assert.equal((editar.match(/<details class="recolhe sub" data-recolhe="editor:s-\d+" open><summary>1 material<\/summary>/g) ?? []).length, 2);
+
+  const importar = await (await pedir("/importar", { cookie: gil })).text();
+  assert.match(importar, /<details class="recolhe" data-recolhe="importar:formato" open>\s*<summary><h2>O formato<\/h2><\/summary>/);
+});
