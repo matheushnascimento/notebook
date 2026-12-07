@@ -86,3 +86,32 @@ nome vazio ou repetido recarregava a página só para mostrar o erro.
   código, mas pede outro ADR.
 - A troca de página continua sendo uma navegação normal. Rotas no cliente, como
   no fim, ficam para uma decisão própria, se fizerem falta.
+
+## ADR-004: ping diário no banco, pro Supabase gratuito não pausar
+
+**Status:** aceito em 2026-12-05. O projeto do Supabase foi pausado por falta de
+uso, o notebook ficou fora do ar até o Matheus despausar, e ele pediu o ping
+("Sim, criar o ping"), issue #23.
+
+**Contexto.** O plano gratuito do Supabase pausa o projeto depois de alguns dias
+sem uso (por volta de uma semana; a documentação lida não diz o número nem o que
+conta como uso). O `/saude` não toca no banco, então nada mantinha o banco
+acordado quando ninguém abria o notebook. O plano é continuar gratuito.
+
+**Decisão.**
+- Rota `GET /saude/banco`, que faz `SELECT 1` e responde 200, ou 503 se o banco
+  não responder.
+- Só atende com `Authorization: Bearer <CRON_SECRET>`. Sem o segredo
+  configurado, responde 401 sempre.
+- Um Cron Job da Vercel (`vercel.json`, `0 9 * * *`, em UTC) chama a rota uma
+  vez por dia. É o mínimo do plano Hobby, e a hora exata varia dentro da hora
+  marcada (por volta das 6h em Brasília).
+
+**Consequências.**
+- O `CRON_SECRET` precisa estar nas variáveis de produção da Vercel antes do
+  deploy, senão o ping recebe 401 e não ajuda.
+- A Vercel não tenta de novo um ping que falhou. Um dia perdido não pausa o
+  projeto; uma semana sem ping, sim. Não há alerta: a saúde do ping se vê nos
+  logs da Vercel.
+- Se a consulta pelo pooler não contar como uso pro Supabase, o projeto pausa
+  mesmo assim, e a próxima tentativa é chamar a API do Supabase em vez do banco.

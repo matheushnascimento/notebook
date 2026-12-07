@@ -209,6 +209,12 @@ da checagem do passo 3.1. As consultas ficam preparadas e reaproveitadas.
 - **Modo local** (`AUTENTICACAO=local`, sem login): ouve só em `127.0.0.1`, na
   porta 19400, longe da de produção (9400). Ele responde 421 a qualquer `Host`
   que não seja `localhost` ou `127.0.0.1`, então nem o túnel o publica.
+- **Ping do banco** (`GET /saude/banco`, #23): só responde com
+  `Authorization: Bearer <CRON_SECRET>`, comparado em tempo constante
+  (`timingSafeEqual`). Sem o segredo, ou com menos de 16 caracteres, é sempre
+  401: a rota não vira um jeito de alguém de fora fazer o app consultar o banco.
+  Com o segredo, faz só um `SELECT 1`, sem nada do pedido no SQL, e responde
+  `ok` ou 503, sem detalhe do erro. Resposta com `Cache-Control: no-store`.
 - **Log:** só método, caminho e mensagem de erro. Nunca token, nome ou IP.
 
 ## 7. Container
