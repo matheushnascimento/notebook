@@ -11,6 +11,8 @@ import { SCRIPTS } from "./frontend.js";
 const esc = (valor) =>
   String(valor ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
+const plural = (n, um, varios) => (n === 1 ? `1 ${um}` : `${n} ${varios}`);
+
 const pct = (no) => (no.concluido ? 100 : no.total ? Math.round((no.feitos / no.total) * 100) : 0);
 
 // Gênero de cada nível, pros rótulos: "caderno concluído", "sessão concluída".
@@ -142,8 +144,8 @@ export function renderCaderno({ usuario, caderno: c, aviso }) {
   const disciplinas = c.disciplinas.map(
     (d) => `
 <section id="d-${d.id}">
-  <div class="linha-titulo"><h2>${esc(d.nome)}</h2>${contador(d, "d")}</div>
-  ${barra(d, `Progresso de ${d.nome}`)}
+<details class="recolhe" data-recolhe="caderno:d-${d.id}"${d.concluido ? "" : " open"}>
+  <summary><span class="linha-titulo"><h2>${esc(d.nome)}</h2>${contador(d, "d")}</span>${barra(d, `Progresso de ${d.nome}`)}</summary>
   <div class="linha-titulo"><span class="detalhe">${d.sessoesConcluidas} de ${d.sessoes.length} sessões concluídas</span>${conclusao("d", d)}</div>
   <ul class="sessoes">
     ${d.sessoes
@@ -155,6 +157,7 @@ export function renderCaderno({ usuario, caderno: c, aviso }) {
       )
       .join("")}
   </ul>
+</details>
 </section>`,
   );
 
@@ -170,7 +173,8 @@ ${barra(c, `Progresso de ${c.nome}`)}
 ${continuar}
 ${disciplinas.join("") || `<section><p>Este caderno ainda não tem disciplinas.</p><p><a class="botao" href="/caderno/${c.id}/editar">Montar o caderno</a></p></section>`}
 <section class="acoes">
-  <h2>Caderno</h2>
+<details class="recolhe" data-recolhe="caderno:acoes" open>
+  <summary><h2>Caderno</h2></summary>
   <p><a class="botao" href="/importar">Acrescentar por .md</a> <a href="/caderno/${c.id}.md">Baixar como .md</a></p>
   <p class="detalhe">O .md baixado volta com o progresso marcado em [x]. Edite e importe de novo para acrescentar sessões e materiais.</p>
   <details>
@@ -180,6 +184,7 @@ ${disciplinas.join("") || `<section><p>Este caderno ainda não tem disciplinas.<
       <button type="submit" class="perigo">Excluir ${esc(c.nome)}</button>
     </form>
   </details>
+</details>
 </section>
 </div>
 ${script}`;
@@ -265,11 +270,13 @@ export function renderEditar({ usuario, caderno: c, avisos = [], confirmar = nul
     .map(
       (d, i) => `<li id="d-${d.id}" class="nivel-d">
   ${linha("d", d.id, d.nome, "Nome da disciplina", posicao(c.disciplinas, i))}
+  <details class="recolhe sub" data-recolhe="editor:d-${d.id}" open><summary>${plural(d.sessoes.length, "sessão", "sessões")}</summary>
   <ol class="filhos">
     ${d.sessoes
       .map(
         (s, j) => `<li id="s-${s.id}" class="nivel-s">
       ${linha("s", s.id, s.nome, `Nome da sessão, em ${d.nome}`, posicao(d.sessoes, j), `<span class="contador">${s.feitosReais}/${s.total}</span>`)}
+      <details class="recolhe sub" data-recolhe="editor:s-${s.id}" open><summary>${plural(s.materiais.length, "material", "materiais")}</summary>
       <ol class="filhos">
         ${s.materiais
           .map(
@@ -278,11 +285,13 @@ export function renderEditar({ usuario, caderno: c, avisos = [], confirmar = nul
           .join("")}
         ${novo(`novo:m:${s.id}`, "Novo material", `salvar:s:${s.id}`, `Novo material em ${s.nome}`)}
       </ol>
+      </details>
     </li>`,
       )
       .join("")}
     ${novo(`novo:s:${d.id}`, "Nova sessão", `salvar:d:${d.id}`, `Nova sessão em ${d.nome}`, escolhaModelo(d.id))}
   </ol>
+  </details>
 </li>`,
     )
     .join("");
@@ -355,7 +364,8 @@ ${listaAvisos}
   <p class="detalhe">A importação mescla com o que já existe: o que tem o mesmo nome é reaproveitado, nada é apagado e nenhum material concluído volta a ficar em aberto.</p>
 </section>
 <section>
-  <h2>O formato</h2>
+<details class="recolhe" data-recolhe="importar:formato" open>
+  <summary><h2>O formato</h2></summary>
 <pre><code># Caderno A                    ← caderno
 ## Disciplina 1     ← disciplina
 modelo: unidades              ← opcional
@@ -368,6 +378,7 @@ concluído: sim           ← sessão concluída, mesmo com
   <p>Uma sessão sem materiais na lista recebe os do modelo indicado na sessão, na disciplina ou no caderno, nessa ordem:</p>
   <ul>${modelos}</ul>
   <p><a href="/modelo.md">Baixar o exemplo completo</a></p>
+</details>
 </section>`;
   return pagina("Importar", corpo, { usuario, migalhas: [["Importar"]] });
 }
@@ -468,6 +479,17 @@ button.perigo { background: var(--vermelho); color: var(--sobre-vermelho); }
 .botao:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--anil); outline-offset: 3px; }
 details { margin-top: 12px; }
 summary { cursor: pointer; color: var(--vermelho); font-weight: 600; }
+/* Seções recolhíveis (#25): o título fica no summary, com uma seta própria no
+   lugar do triângulo do navegador. Aberta, a seta aponta pra baixo. */
+.recolhe { margin-top: 0; }
+.recolhe > summary { list-style: none; color: inherit; font-weight: inherit; position: relative; padding-left: 26px; }
+.recolhe > summary::-webkit-details-marker { display: none; }
+.recolhe > summary::before { content: "▸"; position: absolute; left: 2px; top: 0; color: var(--anil); font-size: 18px; line-height: 28px; transition: transform .15s; }
+.recolhe[open] > summary::before { transform: rotate(90deg); }
+.recolhe.sub { margin: 2px 0 0 0; }
+.recolhe.sub > summary { font-size: 15px; line-height: 23px; color: var(--grafite); padding-left: 20px; }
+.recolhe.sub > summary::before { font-size: 15px; line-height: 23px; }
+@media (prefers-reduced-motion: reduce) { .recolhe > summary::before { transition: none; } }
 details form { margin-top: 12px; }
 
 label { display: block; font-weight: 600; margin: 12px 0 6px; }
