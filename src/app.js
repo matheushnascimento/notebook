@@ -534,10 +534,13 @@ function euDaBarra(req, res) {
   return json(res, 200, { nome: sessao.nome, sair: "/sair", metodo: "POST" });
 }
 
-// O ping diário do banco (#23). O Supabase gratuito pausa o projeto depois de
-// dias sem uso, e em 2026-12 o notebook ficou fora do ar por isso. O Cron Job
-// da Vercel (vercel.json) chama esta rota uma vez por dia, e ela faz uma
-// consulta de verdade no banco.
+// O ping do banco (#23, #27). O Supabase gratuito pausa o projeto depois de
+// uma semana sem "atividade suficiente de usuário no banco", e em 2026-12 o
+// notebook ficou fora do ar por isso duas vezes. A primeira versão fazia só
+// SELECT 1, uma vez por dia, e não bastou: uma consulta que não toca em tabela
+// pode não contar. Agora são quatro Cron Jobs por dia (vercel.json), e cada um
+// lê as quatro tabelas do progresso de verdade. O ?hora= no caminho de cada
+// cron só os diferencia na Vercel; aqui ele é ignorado.
 //
 // Só atende quem manda o CRON_SECRET, que a Vercel põe sozinha no cabeçalho
 // Authorization do cron. Sem o segredo configurado, ninguém entra: a rota não
@@ -557,13 +560,19 @@ async function saudeBanco(req, res) {
     return res.end("não autorizado\n");
   }
   try {
-    await (await db()).consulta("SELECT 1");
+    // Contagens de todo mundo, que não saem daqui: só o "ok" vai na resposta e no log.
+    await (await db()).consulta(
+      `SELECT (SELECT COUNT(*) FROM cadernos) + (SELECT COUNT(*) FROM disciplinas)
+            + (SELECT COUNT(*) FROM sessoes) + (SELECT COUNT(*) FROM materiais) AS linhas`,
+    );
   } catch (erro) {
     // Sem o endereço do banco no log: só o código e a mensagem.
     console.error(`GET /saude/banco: ${erro.code ?? ""} ${erro.message}`);
     res.writeHead(503, cabecalhos);
     return res.end("banco fora do ar\n");
   }
+  // Uma linha no log a cada ping que deu certo, pra conferir pelo painel da Vercel.
+  console.log("ping do banco ok");
   res.writeHead(200, cabecalhos);
   res.end("ok\n");
 }

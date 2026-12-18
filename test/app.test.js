@@ -184,9 +184,19 @@ test("/saude/banco (#23): só com o CRON_SECRET, e aí consulta o banco", async 
     assert.equal(r.status, 401, String(errado));
     assert.equal(r.headers.get("cache-control"), "no-store");
   }
-  const r = await bater("Bearer segredo-do-cron-de-teste");
+  // Com o segredo, consulta as tabelas e deixa uma linha no log (#27).
+  const linhas = [];
+  const log = console.log;
+  console.log = (...args) => linhas.push(args.join(" "));
+  let r;
+  try {
+    r = await fetch(endereco + "/saude/banco?hora=06", { headers: { authorization: "Bearer segredo-do-cron-de-teste" } });
+  } finally {
+    console.log = log;
+  }
   assert.equal(r.status, 200);
   assert.equal(await r.text(), "ok\n");
+  assert.deepEqual(linhas, ["ping do banco ok"]);
   // Uma sessão de navegador não substitui o segredo.
   assert.equal((await fetch(endereco + "/saude/banco", { headers: { cookie: sessao(valida("ana")) } })).status, 401);
 });
@@ -213,4 +223,17 @@ test("seções recolhíveis (#25): caderno, edição e importar, sem JavaScript"
 
   const importar = await (await pedir("/importar", { cookie: gil })).text();
   assert.match(importar, /<details class="recolhe" data-recolhe="importar:formato" open>\s*<summary><h2>O formato<\/h2><\/summary>/);
+});
+
+test("vercel.json (#27): quatro pings por dia no /saude/banco, em horas diferentes", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { crons } = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+  assert.equal(crons.length, 4);
+  for (const c of crons) {
+    assert.match(c.path, /^\/saude\/banco\?hora=\d{2}$/);
+    // Hobby: no máximo uma vez por dia cada um.
+    assert.match(c.schedule, /^0 \d{1,2} \* \* \*$/);
+  }
+  assert.equal(new Set(crons.map((c) => c.schedule)).size, 4);
+  assert.equal(new Set(crons.map((c) => c.path)).size, 4);
 });

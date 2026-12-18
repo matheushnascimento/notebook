@@ -213,7 +213,8 @@ da checagem do passo 3.1. As consultas ficam preparadas e reaproveitadas.
   `Authorization: Bearer <CRON_SECRET>`, comparado em tempo constante
   (`timingSafeEqual`). Sem o segredo, ou com menos de 16 caracteres, é sempre
   401: a rota não vira um jeito de alguém de fora fazer o app consultar o banco.
-  Com o segredo, faz só um `SELECT 1`, sem nada do pedido no SQL, e responde
+  Com o segredo, lê as contagens das quatro tabelas do progresso (#27), sem nada
+  do pedido no SQL e sem devolver os números, e responde
   `ok` ou 503, sem detalhe do erro. Resposta com `Cache-Control: no-store`.
 - **Log:** só método, caminho e mensagem de erro. Nunca token, nome ou IP.
 

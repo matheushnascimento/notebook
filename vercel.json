@@ -11,5 +11,10 @@
     }
   },
   "rewrites": [{ "source": "/(.*)", "destination": "/api" }],
-  "crons": [{ "path": "/saude/banco", "schedule": "0 9 * * *" }]
+  "crons": [
+    { "path": "/saude/banco?hora=00", "schedule": "0 3 * * *" },
+    { "path": "/saude/banco?hora=06", "schedule": "0 9 * * *" },
+    { "path": "/saude/banco?hora=12", "schedule": "0 15 * * *" },
+    { "path": "/saude/banco?hora=18", "schedule": "0 21 * * *" }
+  ]
 }
