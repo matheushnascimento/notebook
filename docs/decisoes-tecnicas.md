@@ -89,6 +89,8 @@ nome vazio ou repetido recarregava a página só para mostrar o erro.
 
 ## ADR-004: ping diário no banco, pro Supabase gratuito não pausar
 
+> Revisto pelo ADR-007: o `SELECT 1` uma vez por dia não bastou.
+
 **Status:** aceito em 2026-12-05. O projeto do Supabase foi pausado por falta de
 uso, o notebook ficou fora do ar até o Matheus despausar, e ele pediu o ping
 ("Sim, criar o ping"), issue #23.
@@ -146,3 +148,31 @@ editor, com todos os materiais de todas as sessões abertos, mais ainda.
   pouco quando o React assume, nessa linha.
 - Leitores de tela anunciam o `<summary>` como botão: o título da disciplina
   continua lido, mas a navegação por cabeçalhos pode não achá-lo dentro dele.
+
+## ADR-007: ping do banco lendo tabelas, quatro vezes por dia
+
+**Status:** aceito em 2026-12-18. O Supabase pausou o projeto de novo, mesmo
+com o ping do ADR-004, e o Matheus pediu pra reforçar ("Sim, reforçar o ping"),
+issue #27.
+
+**Contexto.** A FAQ do Supabase fala em "atividade suficiente de usuário no
+banco" numa semana, e diz que algumas requisições por dia costumam bastar, sem
+garantia. O ping fazia só `SELECT 1`, uma vez por dia, sem tocar em tabela. Há
+relatos na comunidade de pings assim, todos com 200, e mesmo assim aviso de
+pausa. O plano Hobby da Vercel guarda só uma hora de log, então não dá pra
+saber se o cron rodou todos os dias.
+
+**Decisão.**
+- `/saude/banco` lê as contagens de cadernos, disciplinas, sessões e
+  materiais, em vez de `SELECT 1`. Os números não saem da função.
+- Quatro Cron Jobs na Vercel, às 3h, 9h, 15h e 21h em UTC (0h, 6h, 12h e 18h em
+  Brasília). O Hobby limita cada cron a uma vez por dia, mas aceita vários. O
+  `?hora=` no caminho só diferencia um do outro.
+- Cada ping bem-sucedido escreve `ping do banco ok` no log, pra conferir com o
+  "Run" do cron no painel da Vercel.
+
+**Consequências.**
+- Se o aviso de pausa (e-mail do Supabase, cerca de uma semana antes) chegar de
+  novo, o próximo passo é gravar uma linha a cada ping, numa tabela própria.
+  Isso pede migração com a chave de dono.
+- Quatro leituras pequenas por dia não pesam no plano gratuito de nenhum dos dois.
